@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corner study</title>
+<style>
+/* Set --continuous-radius to a length on .continuous.
+   The three quadratic segments fit the rendered Corner Profiles study.
+   Each axis caps its reach at half the box. Use .continuous-pill
+   for horizontal capsules with an explicit half-height. */
+.continuous { border-radius: var(--continuous-radius, 24px); }
+.continuous-pill { border-radius: 9999px; }
+
+@supports (clip-path: shape(from 0 0, curve to 1px 1px with 1px 0, close)) {
+  .continuous {
+    --_r: max(0px, min(var(--continuous-radius, 24px), 50% / 1.308));
+    --_a: calc(1.308 * var(--_r));
+    --_b: calc(.8175 * var(--_r));
+    --_x: calc(.61179459 * var(--_r));
+    --_y: calc(.08279034 * var(--_r));
+    --_d: calc(.2346 * var(--_r));
+    --_outline: shape(
+      from var(--_a) 0,
+      line to calc(100% - var(--_a)) 0,
+      curve to calc(100% - var(--_x)) var(--_y) with calc(100% - var(--_b)) 0,
+      curve to calc(100% - var(--_y)) var(--_x) with calc(100% - var(--_d)) var(--_d),
+      curve to 100% var(--_a) with 100% var(--_b),
+      line to 100% calc(100% - var(--_a)),
+      curve to calc(100% - var(--_y)) calc(100% - var(--_x)) with 100% calc(100% - var(--_b)),
+      curve to calc(100% - var(--_x)) calc(100% - var(--_y)) with calc(100% - var(--_d)) calc(100% - var(--_d)),
+      curve to calc(100% - var(--_a)) 100% with calc(100% - var(--_b)) 100%,
+      line to var(--_a) 100%,
+      curve to var(--_x) calc(100% - var(--_y)) with var(--_b) 100%,
+      curve to var(--_y) calc(100% - var(--_x)) with var(--_d) calc(100% - var(--_d)),
+      curve to 0 calc(100% - var(--_a)) with 0 calc(100% - var(--_b)),
+      line to 0 var(--_a),
+      curve to var(--_y) var(--_x) with 0 var(--_b),
+      curve to var(--_x) var(--_y) with var(--_d) var(--_d),
+      curve to var(--_a) 0 with var(--_b) 0,
+      close
+    );
+  }
+
+  /* Horizontal pill, width >= height. Set --pill-radius to half the
+     border-box height. The cubic has zero initial curvature and meets
+     a 90deg circular arc at 45deg with matching tangent and curvature. */
+  .continuous-pill {
+    --_r: var(--pill-radius, 24px);
+    box-sizing: border-box;
+    height: calc(2 * var(--_r));
+    min-width: calc(2 * var(--_r));
+    --_a: min(50%, 1.308 * var(--_r));
+    --_b: calc(.949747468 * var(--_r));
+    --_c: calc(.585786438 * var(--_r));
+    --_e: calc(.292893219 * var(--_r));
+    --_f: calc(100% - var(--_e));
+    --_outline: shape(
+      from var(--_a) 0,
+      line to calc(100% - var(--_a)) 0,
+      curve to var(--_f) var(--_e) with calc(100% - var(--_b)) 0 / calc(100% - var(--_c)) 0,
+      arc to var(--_f) var(--_f) of var(--_r) cw,
+      curve to calc(100% - var(--_a)) 100% with calc(100% - var(--_c)) 100% / calc(100% - var(--_b)) 100%,
+      line to var(--_a) 100%,
+      curve to var(--_e) var(--_f) with var(--_b) 100% / var(--_c) 100%,
+      arc to var(--_e) var(--_e) of var(--_r) cw,
+      curve to var(--_a) 0 with var(--_c) 0 / var(--_b) 0,
+      close
+    );
+  }
+
+  .continuous, .continuous-pill {
+    border-radius: 0;
+    clip-path: var(--_outline);
+  }
+
+  /* Opt in for native borders and shadows. For image clipping
+     leave off .paint-border. */
+  @supports (border-shape: shape(from 0 0, line to 1px 1px, close)) {
+    :is(.continuous, .continuous-pill).paint-border {
+      clip-path: none;
+      border-shape: var(--_outline);
+    }
+  }
+}
+
+@property --_cctx { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --_ccty { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --_ccr { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --_ccarc { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --_ccxs { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --_ccxc { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --_ccys { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --_ccyc { syntax: "<number>"; inherits: false; initial-value: 0; }
+/* A sized frame provides the two dimensions. Use a matching child
+   for the painted surface. Keep padding on the child, not the frame.
+   <div class="corner-frame"><div class="continuous">…</div></div>
+   Set --continuous-radius to a nonnegative CSS length. */
+.corner-frame { container-type: size; }
+.corner-frame > .continuous {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+
+@supports (clip-path: shape(from 0 0, arc to 1px 1px of 1px cw, close))
+  and (width: 1cqmin) and (opacity: calc(1px / 1px)) {
+  .corner-frame > .continuous {
+    --_ccr: clamp(0px, var(--continuous-radius, 24px), 50cqmin);
+    /* Each shoulder gets up to 30.8% extra reach. At zero room its
+       quadratics collapse, leaving the central circular arc. */
+    --_ccroom: max(.000001px, .308 * var(--_ccr));
+    --_cctx: clamp(0, (50cqw - var(--_ccr)) / var(--_ccroom), 1);
+    --_ccty: clamp(0, (50cqh - var(--_ccr)) / var(--_ccroom), 1);
+    --_ccarc: calc(var(--_ccr) * (1 - .006647427 * min(var(--_cctx), var(--_ccty))));
+    /* At full reach, split the reference's middle quadratic at its
+       midpoint. As space shrinks, slide the joint along the circle.
+       B, C and D stay collinear for tangent continuity. */
+
+    --_ccxa: calc(var(--_ccr) * (1 + .308 * var(--_cctx)));
+    --_ccxb: calc(var(--_ccr) * (1 - .1825 * var(--_cctx)));
+    --_ccxs: sin(45deg * var(--_cctx));
+    --_ccxc: cos(45deg * var(--_cctx));
+    --_ccxu: calc(var(--_ccarc) * (1 - var(--_ccxs)));
+    --_ccxv: calc(var(--_ccarc) * (1 - var(--_ccxc)));
+    --_ccxh: calc(.187031246 * var(--_ccr) * var(--_cctx));
+    --_ccxd: calc(var(--_ccxu) + var(--_ccxh) * var(--_ccxc));
+    --_ccxe: calc(var(--_ccxv) - var(--_ccxh) * var(--_ccxs));
+    --_ccxj: calc(.4783058615 * var(--_ccxb) + .5216941385 * var(--_ccxd));
+    --_ccxk: calc(.5216941385 * var(--_ccxe));
+
+    --_ccya: calc(var(--_ccr) * (1 + .308 * var(--_ccty)));
+    --_ccyb: calc(var(--_ccr) * (1 - .1825 * var(--_ccty)));
+    --_ccys: sin(45deg * var(--_ccty));
+    --_ccyc: cos(45deg * var(--_ccty));
+    --_ccyu: calc(var(--_ccarc) * (1 - var(--_ccys)));
+    --_ccyv: calc(var(--_ccarc) * (1 - var(--_ccyc)));
+    --_ccyh: calc(.187031246 * var(--_ccr) * var(--_ccty));
+    --_ccyd: calc(var(--_ccyu) + var(--_ccyh) * var(--_ccyc));
+    --_ccye: calc(var(--_ccyv) - var(--_ccyh) * var(--_ccys));
+    --_ccyj: calc(.4783058615 * var(--_ccyb) + .5216941385 * var(--_ccyd));
+    --_ccyk: calc(.5216941385 * var(--_ccye));
+
+    --_ccoutline: shape(
+      from var(--_ccxa) 0,
+      line to calc(100% - var(--_ccxa)) 0,
+      curve to calc(100% - var(--_ccxj)) var(--_ccxk) with calc(100% - var(--_ccxb)) 0,
+      curve to calc(100% - var(--_ccxu)) var(--_ccxv) with calc(100% - var(--_ccxd)) var(--_ccxe),
+      arc to calc(100% - var(--_ccyv)) var(--_ccyu) of var(--_ccarc) cw,
+      curve to calc(100% - var(--_ccyk)) var(--_ccyj) with calc(100% - var(--_ccye)) var(--_ccyd),
+      curve to 100% var(--_ccya) with 100% var(--_ccyb),
+      line to 100% calc(100% - var(--_ccya)),
+      curve to calc(100% - var(--_ccyk)) calc(100% - var(--_ccyj)) with 100% calc(100% - var(--_ccyb)),
+      curve to calc(100% - var(--_ccyv)) calc(100% - var(--_ccyu)) with calc(100% - var(--_ccye)) calc(100% - var(--_ccyd)),
+      arc to calc(100% - var(--_ccxu)) calc(100% - var(--_ccxv)) of var(--_ccarc) cw,
+      curve to calc(100% - var(--_ccxj)) calc(100% - var(--_ccxk)) with calc(100% - var(--_ccxd)) calc(100% - var(--_ccxe)),
+      curve to calc(100% - var(--_ccxa)) 100% with calc(100% - var(--_ccxb)) 100%,
+      line to var(--_ccxa) 100%,
+      curve to var(--_ccxj) calc(100% - var(--_ccxk)) with var(--_ccxb) 100%,
+      curve to var(--_ccxu) calc(100% - var(--_ccxv)) with var(--_ccxd) calc(100% - var(--_ccxe)),
+      arc to var(--_ccyv) calc(100% - var(--_ccyu)) of var(--_ccarc) cw,
+      curve to var(--_ccyk) calc(100% - var(--_ccyj)) with var(--_ccye) calc(100% - var(--_ccyd)),
+      curve to 0 calc(100% - var(--_ccya)) with 0 calc(100% - var(--_ccyb)),
+      line to 0 var(--_ccya),
+      curve to var(--_ccyk) var(--_ccyj) with 0 var(--_ccyb),
+      curve to var(--_ccyv) var(--_ccyu) with var(--_ccye) var(--_ccyd),
+      arc to var(--_ccxu) var(--_ccxv) of var(--_ccarc) cw,
+      curve to var(--_ccxj) var(--_ccxk) with var(--_ccxd) var(--_ccxe),
+      curve to var(--_ccxa) 0 with var(--_ccxb) 0,
+      close
+    );
+    border-radius: 0;
+    clip-path: var(--_ccoutline);
+  }
+
+  @supports (border-shape: shape(from 0 0, line to 1px 1px, close)) {
+    .corner-frame > .continuous.paint-border {
+      clip-path: none;
+      border-shape: var(--_ccoutline);
+    }
+  }
+}
+
+*{box-sizing:border-box}
+body{margin:0;padding:0 clamp(12px,2vw,32px);background:white;color:#232323;font:15px system-ui;--continuous-radius:48px;--z:6;--w:260px;--h:180px}
+footer,.controls,fieldset,.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer,.bar{font-size:14px;font-weight:450;color:#535353}
+input{font:inherit}
+.switches label:has(:checked){background:#D1E2CE}
+.bar label:has(:checked){background:#DDD0E5}
+.legend>span:before{content:"";display:inline-block;width:12px;height:12px;background:var(--swatch);border-radius:50%;margin-right:5px;vertical-align:-1px}
+.controls,footer{padding:14px 0}
+fieldset{border:0;padding:0;margin:0;gap:3px}label{cursor:pointer;font-size:14px;padding:8px 11px;border-radius:6px;color:#353535}
+label:has(:checked){background:#FFEFBC;color:#232323}input{accent-color:#303030;vertical-align:middle}
+fieldset input{position:absolute;opacity:0}label:has(:focus-visible){outline:2px solid #303030}
+body:has(#a:checked){--continuous-radius:24px}body:has(#c:checked){--continuous-radius:72px}
+body:has(#near:checked){--h:112px}
+body:has(#pill:checked){--h:96px}
+body:has(#tall:checked){--w:96px;--h:260px}
+body:has(#round:checked){--w:96px;--h:96px}
+body:has(#z3:checked){--z:3}body:has(#z12:checked){--z:12}body:has(#z24:checked){--z:24}
+body{min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1;display:grid;grid-template-columns:clamp(280px,30%,380px) 1fr;gap:18px;position:relative}
+section{display:flex;flex-direction:column;min-width:0}
+fieldset{min-width:0}
+.bar{min-height:44px;margin-bottom:8px}
+.stage{flex:1;min-height:310px;position:relative;overflow:hidden;background:white;outline:1px solid #CBCBCB;outline-offset:-1px}
+.corner-frame{position:absolute;left:50%;top:50%;translate:-50% -50%;width:var(--w);height:var(--h);isolation:isolate}
+i,b{position:absolute;inset:0;display:block;background:#532E59}
+i{border-radius:var(--continuous-radius)}
+body:has(#overlay:checked) i{background:#C64028}
+body:has(#overlay:checked) b::after{content:"";position:absolute;inset:0;border-radius:var(--continuous-radius);background:#DDD0E5}
+body:has(#overlay:checked):has(#smooth:not(:checked)) b{display:none}
+body:has(#overlay:checked):has(#smooth:not(:checked)) i{background:#DDD0E5}
+body:not(:has(#overlay:checked)) i{display:none}
+body:has(#smooth:not(:checked)) .corner-frame > b.continuous{
+  clip-path:none;
+  border-radius:var(--continuous-radius);
+}
+body:has(#smooth:checked) .native,body:has(#smooth:not(:checked)) .adaptive,
+body:not(:has(#overlay:checked)) .legend{display:none}
+.switches{display:flex;flex-wrap:wrap;gap:4px}
+.switches label{display:flex;align-items:center;gap:6px;padding:8px}
+.switches input{margin:0}
+.lens{--focus:.292893219}
+.lens .corner-frame{translate:0 0;--r:min(var(--continuous-radius), var(--w) / 2, var(--h) / 2);--offset:calc(50% - var(--z) * var(--r) * var(--focus));top:var(--offset);left:var(--offset);width:calc(var(--z) * var(--w));height:calc(var(--z) * var(--h))}
+.lens :is(i,b){--continuous-radius:calc(var(--z) * var(--radius))}
+main{--radius:var(--continuous-radius)}
+body:has(#edge:checked) .lens{--focus:0}
+body:has(#edge:checked) .lens .corner-frame{left:calc(50% - var(--z) * var(--r) * .94)}
+body:has(#tip:checked) .lens{--focus:0}
+body:has(#tip:checked) .lens .corner-frame{top:calc(50% - var(--z) * var(--r) * .94)}
+footer{line-height:1.55}a{color:inherit;margin-left:auto;text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.corner-frame{transition:width .65s,height .65s,top .65s,left .65s}}
+@media(max-width:800px){
+  .controls{gap:6px;padding:8px 0}label{padding:7px}.bar{margin:0}
+  footer{padding:8px 0;font-size:12px}
+  .bar fieldset{gap:0}
+  main{grid-template-columns:1fr;gap:8px}
+  main section:first-child .stage{min-height:calc(var(--h) + 24px)}
+}
+body:has(#z12:checked,#z24:checked) main{grid-template-columns:1fr}
+body:has(#z12:checked,#z24:checked) section:first-child{
+  position:absolute;z-index:1;left:14px;top:66px;pointer-events:none;
+  align-items:flex-start;gap:6px
+}
+body:has(#z12:checked,#z24:checked) section:first-child .stage{
+  width:var(--w);height:var(--h);min-height:0;flex:none;outline:0;background:transparent
+}
+body:has(#z12:checked,#z24:checked) section:first-child .bar{
+  min-height:0;margin:0;font-size:12px
+}
+body:has(#z12:checked,#z24:checked) .lens{min-height:360px;outline:0}
+body:has(#z12:checked,#z24:checked) .controls{padding-bottom:0}
+@media(max-width:1050px),(max-height:760px){
+  body:has(#z12:checked,#z24:checked) section:first-child .stage{zoom:.5}
+  body:has(#z12:checked,#z24:checked) section:first-child .bar{font-size:0}
+  body:has(#z12:checked,#z24:checked) section:first-child .bar:after{content:"½×";font-size:12px}
+}
+@media(max-width:600px),(max-height:520px){
+  body:has(#z12:checked,#z24:checked) section:first-child{display:none}
+}
+</style>
+<div class="controls">
+<fieldset aria-label="Dimensions"><label><input name="g0" id="box" type="radio" checked>Box</label><label><input name="g0" id="near" type="radio" >Close</label><label><input name="g0" id="pill" type="radio" >Pill</label><label><input name="g0" id="tall" type="radio" >Vertical</label><label><input name="g0" id="round" type="radio" >Circle</label></fieldset><fieldset aria-label="Radius"><label><input name="g1" id="a" type="radio" >24 px</label><label><input name="g1" id="b" type="radio" checked>48 px</label><label><input name="g1" id="c" type="radio" >72 px</label></fieldset>
+<div class="switches"><label><input type="checkbox" role="switch" id="smooth" checked> Smooth corners</label>
+<label><input type="checkbox" id="overlay"> Overlay profiles</label></div></div>
+<main>
+<section><div class="bar">Actual size · 1×</div><div class="stage"><div class="corner-frame"><i></i><b class="continuous"></b></div></div></section>
+<section><div class="bar"><fieldset aria-label="Inspect"><label><input name="f" id="edge" type="radio">Top</label><label><input name="f" type="radio" checked>Diagonal</label><label><input name="f" id="tip" type="radio">Left</label></fieldset>
+<fieldset aria-label="Zoom"><label><input name="zoom" id="z3" type="radio" >3×</label><label><input name="zoom" id="z6" type="radio" checked>6×</label><label><input name="zoom" id="z12" type="radio" >12×</label><label><input name="zoom" id="z24" type="radio" >24×</label></fieldset></div>
+<div class="stage lens"><div class="corner-frame"><i></i><b class="continuous"></b></div></div></section>
+</main>
+<footer>
+<span class="legend"><span style="--swatch:#C64028">Native</span> &nbsp; <span style="--swatch:#532E59"><span class="adaptive">Smooth</span><span class="native">Native copy</span></span> &nbsp; <span style="--swatch:#DDD0E5">Overlap</span></span></footer>
+</html>
+
+
+
+
+
+
